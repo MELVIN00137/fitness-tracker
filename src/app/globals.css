@@ -1,26 +1,52 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #e9ece4;
+  --panel: #f6f7f3;
+  --card: #ffffff;
+  --ink: #121412;
+  --ink-2: #1d211d;
+  --muted: #737a72;
+  --line: #e4e7e0;
+  --lime: #c6f432;
+  --lime-soft: #eefbc4;
+  --orange: #f7a335;
+  --red: #ef5b4c;
+  --blue: #4f7cf7;
+  --green: #22b268;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-lime: var(--lime);
+  --color-lime-soft: var(--lime-soft);
+  --color-orange: var(--orange);
+  --color-red: var(--red);
+  --color-blue: var(--blue);
+  --color-green: var(--green);
+  --font-sans: var(--font-jakarta);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-jakarta), system-ui, sans-serif; }
+
+@layer components {
+  .card { @apply bg-card rounded-[28px] shadow-[0_1px_0_rgba(0,0,0,0.03)]; }
+  .card-pad { @apply p-5 sm:p-6; }
+  .field { @apply w-full rounded-2xl border border-line bg-panel px-4 py-3 text-sm outline-none focus:border-ink/40 focus:bg-white; }
+  .field-sm { @apply w-full rounded-xl border border-line bg-panel px-2.5 py-2 text-sm outline-none focus:border-ink/40 focus:bg-white tabular-nums; }
+  .btn-dark { @apply rounded-full bg-ink text-white px-5 py-3 text-sm font-semibold hover:bg-ink-2 disabled:opacity-50 cursor-pointer; }
+  .btn-lime { @apply rounded-full bg-lime text-ink px-4 py-2 text-sm font-semibold hover:brightness-95 cursor-pointer; }
+  .btn-ghost { @apply rounded-full border border-line bg-white px-4 py-2 text-sm font-medium hover:bg-panel cursor-pointer; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold; }
+  .label { @apply text-xs font-medium text-muted; }
+  .h2 { @apply text-lg font-bold tracking-tight; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }

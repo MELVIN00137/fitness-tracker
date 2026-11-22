@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FitTrack
 
-## Getting Started
+Personal fitness dashboard: daily meal calories and macros, water, body weight (daily and weekly check-ins), sleep, steps, energy, and a workout logger for a 5-day Push / Pull / Legs / Upper / Lower split, with max weight, estimated 1RM and PR tracking per exercise.
 
-First, run the development server:
+## Stack
+- Next.js 16 (App Router) + Tailwind CSS 4 + Recharts
+- Storage: a private **Vercel Blob** store holds one JSON document (`fitness/db.json`) and progress photos. Without `BLOB_READ_WRITE_TOKEN`, data is saved to `.data/` on the local disk.
+- Login: a single password (`APP_PASSWORD`). If it is unset, auth is disabled (local dev only).
 
+## Environment variables
+| Name | Purpose |
+| --- | --- |
+| `APP_PASSWORD` | Password for the login screen |
+| `AUTH_SECRET` | Random string mixed into the session cookie |
+| `BLOB_READ_WRITE_TOKEN` | Added automatically when a Blob store is connected to the Vercel project |
+
+## Develop
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How targets are calculated
+- BMR: Mifflin-St Jeor; maintenance (TDEE) = BMR × activity factor (default 1.55 for 5 sessions a week)
+- Calories: TDEE + goal offset (moderate cut = −450 kcal)
+- Protein: 2.0 g/kg on a cut (1.8 g/kg otherwise). Fat: 0.8 g/kg. Carbs: the remaining calories
+- Water: 35 ml/kg, plus 600 ml on training days
+- Targets update from your most recent weigh-in.
