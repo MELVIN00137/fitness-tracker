@@ -5,8 +5,9 @@ import { applyIngest, daySummary, undoIngest, validateIngest } from "@/lib/inges
 
 /**
  * Chat logger endpoint. The claude.ai chat page cannot reach this site directly, so it calls it
- * through the viewer's Vercel connector, which only issues GET requests. Every operation is
- * therefore available as GET (token + payload in the query string) as well as POST.
+ * through the viewer's Vercel connector, which only issues GET requests and swallows non-2xx
+ * bodies. Every operation is therefore available as GET (token + payload in the query string,
+ * always HTTP 200 with the real status in the body) as well as POST (real HTTP status codes).
  *
  *   GET ?ping=1
  *   GET ?t=TOKEN&op=summary&date=YYYY-MM-DD
@@ -21,8 +22,11 @@ const HEADERS = {
   "access-control-max-age": "86400",
   "cache-control": "no-store",
 };
-const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: HEADERS });
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+type Reply = (body: Record<string, unknown>, status?: number) => NextResponse;
+const replier = (viaConnector: boolean): Reply => (body, status = 200) =>
+  NextResponse.json({ status, ...body }, { status: viaConnector ? 200 : status, headers: HEADERS });
 
 function tokenOk(given: string | null): boolean {
   const expected = process.env.INGEST_TOKEN;
@@ -33,30 +37,30 @@ function tokenOk(given: string | null): boolean {
   return timingSafeEqual(a, b);
 }
 
-async function handle(op: string, params: { date?: string | null; payload?: unknown; id?: string | null }) {
+async function handle(reply: Reply, op: string, params: { date?: string | null; payload?: unknown; id?: string | null }) {
   if (op === "summary") {
     const date = params.date ?? "";
-    if (!DATE.test(date)) return json({ error: "date must be YYYY-MM-DD" }, 400);
-    return json({ ok: true, summary: daySummary(await readDB(), date) });
+    if (!DATE.test(date)) return reply({ error: "date must be YYYY-MM-DD" }, 400);
+    return reply({ ok: true, summary: daySummary(await readDB(), date) });
   }
   if (op === "add") {
     let payload;
     try {
       payload = validateIngest(params.payload);
     } catch (e) {
-      return json({ error: `invalid payload: ${(e as Error).message}` }, 400);
+      return reply({ error: `invalid payload: ${(e as Error).message}` }, 400);
     }
     const { db, result } = await mutate((db) => applyIngest(db, payload));
     const dates = [...new Set([...payload.food, ...payload.workouts, ...payload.water].map((x) => x.date))];
-    return json({ ok: true, ...result, summaries: dates.map((d) => daySummary(db, d)) });
+    return reply({ ok: true, ...result, summaries: dates.map((d) => daySummary(db, d)) });
   }
   if (op === "undo") {
     const id = params.id ?? "";
-    if (!id) return json({ error: "id required" }, 400);
+    if (!id) return reply({ error: "id required" }, 400);
     const { result } = await mutate((db) => undoIngest(db, id));
-    return json({ ok: result.ok, lines: result.lines }, result.ok ? 200 : 404);
+    return result.ok ? reply({ ok: true, lines: result.lines }) : reply({ error: "nothing to undo" }, 404);
   }
-  return json({ error: "unknown op" }, 400);
+  return reply({ error: "unknown op" }, 400);
 }
 
 export function OPTIONS() {
@@ -64,23 +68,25 @@ export function OPTIONS() {
 }
 
 export async function GET(req: Request) {
+  const reply = replier(true);
   const q = new URL(req.url).searchParams;
-  if (q.has("ping")) return json({ ok: true, app: "fittrack", at: new Date().toISOString() });
-  if (!tokenOk(q.get("t"))) return json({ error: "unauthorized" }, 401);
+  if (q.has("ping")) return reply({ ok: true, app: "fittrack", at: new Date().toISOString() });
+  if (!tokenOk(q.get("t"))) return reply({ error: "unauthorized" }, 401);
   let payload: unknown;
   if (q.get("p")) {
     try {
       payload = JSON.parse(Buffer.from(q.get("p")!, "base64url").toString("utf8"));
     } catch {
-      return json({ error: "p is not base64url JSON" }, 400);
+      return reply({ error: "p is not base64url JSON" }, 400);
     }
   }
-  return handle(q.get("op") ?? "", { date: q.get("date"), payload, id: q.get("id") });
+  return handle(reply, q.get("op") ?? "", { date: q.get("date"), payload, id: q.get("id") });
 }
 
 export async function POST(req: Request) {
+  const reply = replier(false);
   const auth = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
-  if (!tokenOk(auth)) return json({ error: "unauthorized" }, 401);
+  if (!tokenOk(auth)) return reply({ error: "unauthorized" }, 401);
   const body = (await req.json().catch(() => ({}))) as { op?: string; date?: string; payload?: unknown; id?: string };
-  return handle(body.op ?? "", { date: body.date, payload: body.payload, id: body.id });
+  return handle(reply, body.op ?? "", { date: body.date, payload: body.payload, id: body.id });
 }
