@@ -8,7 +8,7 @@ import { Bar, Num, Ring, SectionTitle, toneClass } from "./ui";
 import { MealPlan, ProfileCard, MonthCalendar } from "./RightPanel";
 import type { View } from "./Shell";
 import { classify, currentWeight, dayTotals, daysSinceCheckin, isTrainingDay, prFor, streak, weeklySummary } from "@/lib/nutrition";
-import { EXERCISES, isRest, splitByKey, splitForDate } from "@/lib/plan";
+import { exerciseInfo, isRest, splitByKey, splitForDate } from "@/lib/plan";
 import { fmt, lastNDays } from "@/lib/dates";
 
 function greeting() {
@@ -238,18 +238,18 @@ function TodayWorkoutCard({ go }: { go: (v: View) => void }) {
       <SectionTitle right={<button onClick={() => go("workout")} className="btn-dark py-2! flex items-center gap-1">{done ? "Edit" : "Start"} <ArrowRight size={15} /></button>}>
         {split.label}
       </SectionTitle>
-      {isRest(split) ? (
+      {isRest(split) && !d.workout?.exercises.length ? (
         <p className="text-sm text-muted">Rest day. Hit your protein, drink your water, get some steps and sleep in. 😴</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {split.exercises.map((e) => {
+          {[...split.exercises, ...(d.workout?.exercises ?? []).filter((x) => !split.exercises.some((s) => s.id === x.id))].map((e) => {
             const log = d.workout?.exercises.find((x) => x.id === e.id);
             const sets = log?.sets.filter((s) => s.weight > 0 && s.reps > 0) ?? [];
             const max = sets.length ? Math.max(...sets.map((s) => s.weight)) : 0;
             const pr = max ? prFor(db, e.id, date) : null;
             return (
               <li key={e.id} className="flex items-center justify-between gap-2 rounded-2xl bg-panel px-3 py-2.5 text-sm">
-                <span className="truncate">{EXERCISES[e.id].name}</span>
+                <span className="truncate">{exerciseInfo(log ?? e).name}</span>
                 <span className="flex items-center gap-1.5 shrink-0 font-semibold tabular-nums">
                   {(pr?.weight || pr?.e1rm) && <span className="chip bg-orange text-ink py-0.5!"><Trophy size={11} />PR</span>}
                   {max ? `${max} kg` : <span className="text-muted font-normal">—</span>}

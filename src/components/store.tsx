@@ -59,16 +59,33 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const schedule = useCallback(() => {
     setSave("saving");
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(flush, 700);
+    timer.current = setTimeout(() => { timer.current = null; void flush(); }, 700);
   }, [flush]);
 
+  // Pull fresh data when the tab comes back (entries may have arrived from the chat logger).
+  const refresh = useCallback(async () => {
+    const idle = !timer.current && !pending.current.days && !pending.current.profile && !pending.current.checkins;
+    if (!idle) return;
+    try {
+      const r = await fetch("/api/data", { cache: "no-store" });
+      if (!r.ok) return;
+      const data = (await r.json()) as DB;
+      const stillIdle = !pending.current.days && !pending.current.profile && !pending.current.checkins;
+      if (stillIdle) setDb(data);
+    } catch { /* offline: keep what we have */ }
+  }, []);
+
   useEffect(() => {
-    const onHide = () => { if (document.visibilityState === "hidden") void flush(); };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") void flush();
+      else void refresh();
+    };
     document.addEventListener("visibilitychange", onHide);
     // roll the "today" key over at midnight
     const iv = setInterval(() => setToday(todayKey()), 60_000);
-    return () => { document.removeEventListener("visibilitychange", onHide); clearInterval(iv); };
-  }, [flush]);
+    window.addEventListener("focus", refresh);
+    return () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("focus", refresh); clearInterval(iv); };
+  }, [flush, refresh]);
 
   const day = useCallback((k: string) => db?.days[k] ?? emptyDay(k), [db]);
 

@@ -25,6 +25,8 @@ export default function SettingsView() {
           <label className="flex flex-col gap-1"><span className="label">Height (cm)</span><Num className="field" value={p.heightCm} onChange={(v) => v && set({ heightCm: v })} /></label>
           <label className="flex flex-col gap-1"><span className="label">Starting weight (kg)</span><Num className="field" step={0.1} value={p.startWeight} onChange={(v) => v && set({ startWeight: v })} /></label>
           <label className="flex flex-col gap-1"><span className="label">Goal weight (kg)</span><Num className="field" step={0.1} value={p.targetWeight} onChange={(v) => v && set({ targetWeight: v })} /></label>
+          <label className="flex flex-col gap-1 col-span-2"><span className="label">Chat logger link (claude.ai)</span>
+            <input className="field" placeholder="https://claude.ai/artifact/…" value={p.chatUrl ?? ""} onChange={(e) => set({ chatUrl: e.target.value.trim() || undefined })} /></label>
           <label className="flex flex-col gap-1"><span className="label">Activity level</span>
             <select className="field" value={p.activity} onChange={(e) => set({ activity: Number(e.target.value) })}>{ACTIVITY.map((a) => <option key={a.v} value={a.v}>{a.label}</option>)}</select></label>
           <label className="flex flex-col gap-1 col-span-2"><span className="label">Goal</span>

@@ -4,7 +4,7 @@ import { History, Plus, Trash2, Trophy, Timer } from "lucide-react";
 import { useStore } from "./store";
 import { DateNav, PageHeader } from "./Header";
 import { Num } from "./ui";
-import { EXERCISES, SCHEME, SPLIT, isRest, splitByKey, splitForDate } from "@/lib/plan";
+import { EXERCISES, SCHEME, SPLIT, exerciseInfo, isRest, splitByKey, splitForDate } from "@/lib/plan";
 import { e1rm, exerciseHistory, prFor, dayVolume } from "@/lib/nutrition";
 import type { ExerciseLog, WorkoutLog } from "@/lib/types";
 import { fmt } from "@/lib/dates";
@@ -79,7 +79,7 @@ export default function WorkoutView() {
 function ExerciseCard({ ex, date, db, onChange, onRemove }: {
   ex: ExerciseLog; date: string; db: ReturnType<typeof useStore>["db"]; onChange: (e: ExerciseLog) => void; onRemove?: () => void;
 }) {
-  const info = EXERCISES[ex.id];
+  const info = exerciseInfo(ex);
   const hist = exerciseHistory(db, ex.id);
   const prev = [...hist].reverse().find((h) => h.date < date);
   const prevSets = prev ? db.days[prev.date]?.workout?.exercises.find((e) => e.id === ex.id)?.sets : undefined;
@@ -100,6 +100,7 @@ function ExerciseCard({ ex, date, db, onChange, onRemove }: {
           <h3 className="font-bold leading-tight">{info.name}</h3>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          {ex.sets.some((s) => s.sid) && <span className="chip bg-lime-soft text-ink" title="Logged from chat">chat</span>}
           {(pr.weight || pr.e1rm) && <span className="chip bg-orange text-ink"><Trophy size={12} />{pr.weight ? "Weight PR" : "1RM PR"}</span>}
           {onRemove && <button aria-label="Remove exercise" onClick={onRemove} className="p-1.5 rounded-full hover:bg-panel text-muted cursor-pointer"><Trash2 size={15} /></button>}
         </div>

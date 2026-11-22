@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { BarChart3, CalendarDays, Dumbbell, Home, LogOut, Scale, Settings, Triangle } from "lucide-react";
+import { BarChart3, CalendarDays, Dumbbell, Home, LogOut, MessageCircle, Scale, Settings, Triangle } from "lucide-react";
+import { DEFAULT_CHAT_URL } from "@/lib/config";
 import { useStore } from "./store";
 import HomeView from "./HomeView";
 import WorkoutView from "./WorkoutView";
@@ -22,7 +23,8 @@ const NAV: { key: View; label: string; Icon: typeof Home }[] = [
 
 export default function Shell() {
   const [view, setView] = useState<View>("home");
-  const { save } = useStore();
+  const { save, db } = useStore();
+  const chatUrl = db.profile.chatUrl || DEFAULT_CHAT_URL;
   const go = (v: View) => { setView(v); window.scrollTo({ top: 0 }); };
 
   return (
@@ -37,6 +39,12 @@ export default function Shell() {
               <Icon size={21} />
             </button>
           ))}
+          {chatUrl && (
+            <a href={chatUrl} target="_blank" rel="noopener noreferrer" title="Chat logger (text & voice)" aria-label="Open chat logger"
+              className="grid size-12 place-items-center rounded-2xl text-white/60 hover:text-white hover:bg-white/10">
+              <MessageCircle size={21} />
+            </a>
+          )}
           <div className="flex-1" />
           <SaveDot state={save} />
           <button title="Log out" aria-label="Log out" onClick={logout} className="grid size-12 place-items-center rounded-2xl text-white/60 hover:text-white hover:bg-white/10 cursor-pointer">
@@ -64,6 +72,12 @@ export default function Shell() {
         ))}
       </nav>
       <div className="lg:hidden fixed top-3 right-3 z-30"><SaveDot state={save} /></div>
+      {chatUrl && (
+        <a href={chatUrl} target="_blank" rel="noopener noreferrer" aria-label="Open chat logger"
+          className="lg:hidden fixed bottom-[5.25rem] right-4 z-30 grid size-14 place-items-center rounded-full bg-lime text-ink shadow-xl">
+          <MessageCircle size={24} />
+        </a>
+      )}
     </div>
   );
 }

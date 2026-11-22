@@ -126,9 +126,16 @@ export function prFor(db: DB, id: string, date: string): { weight: boolean; e1rm
   };
 }
 
+/** Catalog exercise ids plus any custom ones that appear in the log (with their display names). */
+export function allExercises(db: DB): { id: string; name: string }[] {
+  const out = new Map(Object.values(EXERCISES).map((e) => [e.id, e.name]));
+  for (const d of Object.values(db.days)) for (const e of d.workout?.exercises ?? []) if (!out.has(e.id)) out.set(e.id, e.name || e.id);
+  return [...out].map(([id, name]) => ({ id, name }));
+}
+
 export function prsInRange(db: DB, from: string, to: string): { id: string; date: string; weight: number }[] {
   const res: { id: string; date: string; weight: number }[] = [];
-  for (const id of Object.keys(EXERCISES)) {
+  for (const { id } of allExercises(db)) {
     for (const h of exerciseHistory(db, id)) {
       if (h.date < from || h.date > to) continue;
       const pr = prFor(db, id, h.date);

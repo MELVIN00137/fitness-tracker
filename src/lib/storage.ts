@@ -42,11 +42,22 @@ export async function writeDB(db: DB): Promise<void> {
   await fs.writeFile(path.join(LOCAL_DIR, "db.json"), body);
 }
 
-// Serialise writes within one server instance.
+// Serialise read-modify-write cycles within one server instance.
 let chain: Promise<unknown> = Promise.resolve();
-export function applyPatch(patch: DBPatch): Promise<DB> {
+export function mutate<T>(fn: (db: DB) => T): Promise<{ db: DB; result: T }> {
   const run = async () => {
     const db = await readDB();
+    const result = fn(db);
+    await writeDB(db);
+    return { db, result };
+  };
+  const p = chain.then(run, run);
+  chain = p.catch(() => {});
+  return p;
+}
+
+export async function applyPatch(patch: DBPatch): Promise<DB> {
+  const { db } = await mutate((db) => {
     if (patch.profile) db.profile = patch.profile;
     if (patch.checkins) db.checkins = patch.checkins;
     if (patch.days) {
@@ -55,12 +66,8 @@ export function applyPatch(patch: DBPatch): Promise<DB> {
         else db.days[k] = v;
       }
     }
-    await writeDB(db);
-    return db;
-  };
-  const p = chain.then(run, run);
-  chain = p.catch(() => {});
-  return p;
+  });
+  return db;
 }
 
 export async function savePhoto(name: string, file: File): Promise<string> {

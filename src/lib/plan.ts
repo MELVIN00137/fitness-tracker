@@ -55,3 +55,13 @@ export function splitByKey(key: string): SplitDay {
   return SPLIT.find((s) => s.key === key) ?? SPLIT[0];
 }
 export const isRest = (s: SplitDay) => s.exercises.length === 0;
+
+/** Catalog entry for a logged exercise, or a generic entry for a custom one. */
+export function exerciseInfo(log: { id: string; name?: string }): Exercise {
+  return EXERCISES[log.id] ?? { id: log.id, name: log.name || prettyId(log.id), muscle: "Other" };
+}
+function prettyId(id: string) {
+  return id.replace(/^custom_/, "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+export const slugify = (s: string) =>
+  s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 48) || "exercise";

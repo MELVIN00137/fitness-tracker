@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Clock, Coffee, Moon, Sandwich, Cookie, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Coffee, Moon, Sandwich, Cookie, UserRound, X, MessageSquare } from "lucide-react";
 import { useStore } from "./store";
 import { Bar, Num } from "./ui";
 import { MEALS, type MealKey, type Meal } from "@/lib/types";
@@ -52,6 +52,21 @@ export function MealPlan() {
   const d = day(date);
   const t = targetsFor(date);
   const tot = dayTotals(d);
+  const fiber = Math.round(Object.values(d.meals).reduce((a, m) => a + (m?.fiber ?? 0), 0) * 10) / 10;
+  const removeItem = (k: MealKey, id: string) =>
+    updateDay(date, (x) => {
+      const m = x.meals[k];
+      const it = m?.items?.find((i) => i.id === id);
+      if (!m || !it) return x;
+      const r1 = (n: number) => Math.max(0, Math.round(n * 10) / 10);
+      return { ...x, meals: { ...x.meals, [k]: {
+        ...m,
+        items: m.items!.filter((i) => i.id !== id),
+        kcal: Math.max(0, Math.round(m.kcal - it.kcal)),
+        protein: r1(m.protein - it.protein), carbs: r1(m.carbs - it.carbs), fat: r1(m.fat - it.fat),
+        ...(m.fiber !== undefined ? { fiber: r1(m.fiber - (it.fiber ?? 0)) } : {}),
+      } } };
+    });
   const setMeal = (k: MealKey, patch: Partial<Meal>) =>
     updateDay(date, (x) => {
       const cur: Meal = x.meals[k] ?? { kcal: 0, protein: 0, carbs: 0, fat: 0 };
@@ -91,6 +106,18 @@ export function MealPlan() {
                   </label>
                 ))}
               </div>
+              {!!m?.items?.length && (
+                <ul className="mt-2.5 flex flex-col gap-1">
+                  {m.items.map((it) => (
+                    <li key={it.id} className="flex items-center gap-2 rounded-xl bg-panel px-2.5 py-1.5 text-xs">
+                      <MessageSquare size={11} className="text-muted shrink-0" aria-label="Logged from chat" />
+                      <span className="min-w-0 flex-1 truncate"><b className="font-semibold">{it.name}</b> <span className="text-muted">· {it.qty}</span></span>
+                      <span className="tabular-nums shrink-0">{it.kcal} kcal · {it.protein}P</span>
+                      <button aria-label={`Remove ${it.name}`} onClick={() => removeItem(key, it.id)} className="p-0.5 rounded-full text-muted hover:text-red cursor-pointer"><X size={13} /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           );
         })}
@@ -101,6 +128,7 @@ export function MealPlan() {
           { k: "Protein", v: tot.protein, m: t.protein, c: "var(--blue)" },
           { k: "Carbs", v: tot.carbs, m: t.carbs, c: "var(--orange)" },
           { k: "Fat", v: tot.fat, m: t.fat, c: "var(--red)" },
+          { k: "Fiber", v: fiber, m: Math.round((t.kcal / 1000) * 14), c: "var(--green)" },
         ].map((x) => (
           <div key={x.k} className="text-sm">
             <div className="flex justify-between mb-1"><span>{x.k}</span><span className="text-muted tabular-nums">{x.v} / {x.m} g</span></div>

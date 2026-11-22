@@ -6,10 +6,23 @@ export const MEALS: { key: MealKey; label: string; time: string }[] = [
   { key: "snacks", label: "Snacks", time: "Any time" },
 ];
 
-export type Meal = { kcal: number; protein: number; carbs: number; fat: number; note?: string };
+export type FoodItem = {
+  id: string;
+  name: string;
+  qty: string; // e.g. "3 whole (150 g)"
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber?: number;
+  sugar?: number;
+  sodium?: number; // mg
+};
 
-export type SetEntry = { reps: number; weight: number };
-export type ExerciseLog = { id: string; variant?: string; sets: SetEntry[] };
+export type Meal = { kcal: number; protein: number; carbs: number; fat: number; fiber?: number; note?: string; items?: FoodItem[] };
+
+export type SetEntry = { reps: number; weight: number; sid?: string };
+export type ExerciseLog = { id: string; name?: string; variant?: string; sets: SetEntry[] };
 export type WorkoutLog = { dayKey: string; exercises: ExerciseLog[]; cardioMin?: number };
 
 export type DayLog = {
@@ -47,6 +60,20 @@ export type Profile = {
   activity: number; // TDEE multiplier
   goal: Goal;
   startDate: string;
+  chatUrl?: string;
+};
+
+export type IngestRecord = {
+  id: string;
+  rid?: string; // client request id, for de-duplication
+  at: string;
+  text: string;
+  food: { date: string; meal: MealKey; itemId: string }[];
+  sets: { date: string; exId: string; sid: string }[];
+  createdExercises: { date: string; exId: string }[];
+  cardio: { date: string; min: number }[];
+  water?: { date: string; ml: number }[];
+  undone?: boolean;
 };
 
 export type DB = {
@@ -54,6 +81,7 @@ export type DB = {
   profile: Profile;
   days: Record<string, DayLog>;
   checkins: CheckIn[];
+  ingests?: IngestRecord[];
 };
 
 export type DBPatch = {

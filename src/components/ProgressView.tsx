@@ -4,8 +4,7 @@ import { Bar as RBar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, R
 import { useStore } from "./store";
 import { PageHeader } from "./Header";
 import { SectionTitle } from "./ui";
-import { EXERCISES } from "@/lib/plan";
-import { classify, dayTotals, dayVolume, exerciseHistory, weightSeries } from "@/lib/nutrition";
+import { allExercises, classify, dayTotals, dayVolume, exerciseHistory, weightSeries } from "@/lib/nutrition";
 import { addDays, fmt, lastNDays, weekStart } from "@/lib/dates";
 
 const RANGES = [{ k: 14, l: "2W" }, { k: 30, l: "1M" }, { k: 90, l: "3M" }, { k: 365, l: "1Y" }];
@@ -89,7 +88,7 @@ export default function ProgressView() {
 
         <ChartCard title="Strength — max weight per session" note="Best set weight & estimated 1-rep max (Epley)" right={
           <select className="field-sm max-w-[220px]" value={exId} onChange={(e) => setExId(e.target.value)}>
-            {Object.values(EXERCISES).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            {allExercises(db).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>}>
           {ex.length ? (
             <LineChart data={ex}>
