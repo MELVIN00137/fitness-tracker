@@ -9,9 +9,9 @@ import { fmt } from "@/lib/dates";
 import { currentWeight, targets } from "@/lib/nutrition";
 
 export default function CheckinView() {
-  const { db, today, setCheckins } = useStore();
-  const existing = db.checkins.find((c) => c.date === today);
-  const [form, setForm] = useState<CheckIn>(existing ?? { date: today, weight: 0 });
+  const { db, start, maxDay, setCheckins, setProfile } = useStore();
+  const existing = db.checkins.find((c) => c.date === maxDay);
+  const [form, setForm] = useState<CheckIn>(existing ?? { date: maxDay, weight: 0 });
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState("");
   const prevW = currentWeight({ ...db, checkins: db.checkins.filter((c) => c.date < form.date) }, form.date);
@@ -30,8 +30,13 @@ export default function CheckinView() {
 
   function submit() {
     if (!form.weight) { setMsg("Enter your weight first"); return; }
-    setCheckins([...db.checkins.filter((c) => c.date !== form.date), form]);
-    setMsg("Check-in saved ✓ Your calorie, protein and water targets are updated.");
+    if (form.date < start) { setMsg("Check-ins start on your tracking start date."); return; }
+    const others = db.checkins.filter((c) => c.date !== form.date);
+    setCheckins([...others, form]);
+    // The first weigh-in of the journey becomes the starting weight for "kg lost".
+    const isFirst = !others.some((c) => c.date < form.date);
+    if (isFirst && db.profile.startWeight !== form.weight) setProfile({ ...db.profile, startWeight: form.weight });
+    setMsg(isFirst ? "First check-in saved ✓ This is now your starting weight." : "Check-in saved ✓ Your calorie, protein and water targets are updated.");
   }
 
   const list = [...db.checkins].reverse();
@@ -43,7 +48,7 @@ export default function CheckinView() {
           <SectionTitle>New check-in</SectionTitle>
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1"><span className="label">Date</span>
-              <input type="date" className="field" value={form.date} max={today} onChange={(e) => setForm({ ...(db.checkins.find((c) => c.date === e.target.value) ?? { date: e.target.value, weight: 0 }) })} /></label>
+              <input type="date" className="field" value={form.date} min={start} max={maxDay} onChange={(e) => setForm({ ...(db.checkins.find((c) => c.date === e.target.value) ?? { date: e.target.value, weight: 0 }) })} /></label>
             <label className="flex flex-col gap-1"><span className="label">Body weight (kg) *</span>
               <Num className="field" step={0.1} value={form.weight} placeholder={prevW.toFixed(1)} onChange={(v) => setForm({ ...form, weight: v ?? 0 })} /></label>
             <label className="flex flex-col gap-1"><span className="label">Waist (cm)</span>

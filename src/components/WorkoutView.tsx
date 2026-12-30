@@ -38,7 +38,7 @@ export default function WorkoutView() {
         <div className="flex flex-wrap gap-2">
           {SPLIT.map((s) => (
             <button key={s.key} onClick={() => changeDay(s.key)} className={`rounded-full px-4 py-2 text-sm font-semibold cursor-pointer ${s.key === dayKey ? "bg-ink text-white" : "bg-panel hover:bg-line"}`}>
-              {s.label.replace(/Day \d – /, "")}
+              {s.label}
             </button>
           ))}
         </div>

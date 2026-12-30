@@ -141,7 +141,7 @@ export function MealPlan() {
 }
 
 export function MonthCalendar({ onPick }: { onPick?: (k: string) => void }) {
-  const { db, date, setDate, today } = useStore();
+  const { db, date, setDate, start, maxDay } = useStore();
   const [month, setMonth] = useState(() => date.slice(0, 7));
   const first = fromKey(`${month}-01`);
   const lead = (first.getDay() + 6) % 7;
@@ -165,12 +165,12 @@ export function MonthCalendar({ onPick }: { onPick?: (k: string) => void }) {
           const d = db.days[k];
           const trained = isTrainingDay(d);
           const logged = hasData(d);
-          const future = k > today;
+          const future = k > maxDay || k < start;
           return (
             <button key={k} disabled={future} onClick={() => { setDate(k); onPick?.(k); }}
               className={`mx-auto grid size-8 place-items-center rounded-full text-[13px] cursor-pointer disabled:cursor-default disabled:opacity-30
                 ${trained ? "bg-lime font-semibold" : logged ? "bg-lime-soft" : ""}
-                ${k === date ? "ring-2 ring-ink" : ""} ${k === today && !trained ? "font-bold" : ""}`}>
+                ${k === date ? "ring-2 ring-ink" : ""} ${k === maxDay && !trained ? "font-bold" : ""}`}>
               {Number(k.slice(8))}
             </button>
           );

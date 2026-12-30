@@ -12,6 +12,10 @@ type Ctx = {
   date: string;
   setDate: (k: string) => void;
   today: string;
+  /** First tracked day (profile.startDate). */
+  start: string;
+  /** Latest day that can be opened: today, or the start day while counting down to it. */
+  maxDay: string;
   day: (k: string) => DayLog;
   updateDay: (k: string, fn: (d: DayLog) => DayLog) => void;
   setProfile: (p: Profile) => void;
@@ -121,12 +125,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (!r.ok) throw new Error(String(r.status));
         return r.json() as Promise<DB>;
       })
-      .then((data) => { const t = todayKey(); setToday(t); setDate(t); setDb(data); })
+      .then((data) => { const t = todayKey(); const s = data.profile.startDate; setToday(t); setDate(t > s ? t : s); setDb(data); })
       .catch(() => setLoadError(true));
   }, []);
 
   const value = useMemo<Ctx | null>(
-    () => (db ? { db, date, setDate, today, day, updateDay, setProfile, setCheckins, targetsFor, save } : null),
+    () => {
+      if (!db) return null;
+      const start = db.profile.startDate;
+      return { db, date, setDate, today, start, maxDay: today > start ? today : start, day, updateDay, setProfile, setCheckins, targetsFor, save };
+    },
     [db, date, today, day, updateDay, setProfile, setCheckins, targetsFor, save],
   );
   if (!db || !date) {

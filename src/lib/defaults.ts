@@ -1,5 +1,8 @@
 import type { DB, DayLog } from "./types";
 
+/** First tracked day. Nothing before it can be logged. */
+export const TRACKING_START = "2027-01-03";
+
 export function defaultDB(): DB {
   return {
     version: 1,
@@ -12,7 +15,7 @@ export function defaultDB(): DB {
       targetWeight: 63,
       activity: 1.55,
       goal: "cut",
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: TRACKING_START,
     },
     days: {},
     checkins: [],

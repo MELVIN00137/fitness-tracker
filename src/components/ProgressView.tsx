@@ -12,11 +12,11 @@ const tip = { contentStyle: { borderRadius: 14, border: "none", boxShadow: "0 6p
 const axis = { tickLine: false, axisLine: false, fontSize: 11, stroke: "#8a8f88" } as const;
 
 export default function ProgressView() {
-  const { db, today, targetsFor } = useStore();
+  const { db, start, maxDay, targetsFor } = useStore();
   const [range, setRange] = useState(30);
   const [exId, setExId] = useState("incline_smith");
-  const t = targetsFor(today);
-  const days = useMemo(() => lastNDays(today, range), [today, range]);
+  const t = targetsFor(maxDay);
+  const days = useMemo(() => lastNDays(maxDay, range).filter((k) => k >= start), [maxDay, range, start]);
   const from = days[0];
   const label = (k: string) => fmt(k, { day: "numeric", month: "short" });
 

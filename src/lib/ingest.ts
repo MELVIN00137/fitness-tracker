@@ -92,10 +92,23 @@ function dayOf(db: DB, date: string): DayLog {
 
 export type IngestResult = { ingestId: string; duplicate: boolean; lines: string[] };
 
+/** Thrown for entries the tracker refuses (e.g. dated before the tracking start). */
+export class IngestRejected extends Error {}
+
+export function checkDates(db: DB, p: IngestPayload) {
+  const start = db.profile.startDate;
+  const early = [...p.food, ...p.workouts, ...p.water].find((x) => x.date < start);
+  if (early) {
+    const nice = new Date(start + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    throw new IngestRejected(`Tracking starts ${nice}, so nothing can be logged for ${early.date}.`);
+  }
+}
+
 export function applyIngest(db: DB, p: IngestPayload): IngestResult {
   db.ingests ??= [];
   const dup = db.ingests.find((r) => r.rid === p.rid);
   if (dup) return { ingestId: dup.id, duplicate: true, lines: [] };
+  checkDates(db, p);
 
   const rec: IngestRecord = { id: newId(), rid: p.rid, at: new Date().toISOString(), text: p.text, food: [], sets: [], createdExercises: [], cardio: [] };
   const water: { date: string; ml: number }[] = [];

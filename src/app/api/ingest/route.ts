@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "crypto";
 import { mutate, readDB } from "@/lib/storage";
-import { applyIngest, daySummary, undoIngest, validateIngest } from "@/lib/ingest";
+import { IngestRejected, applyIngest, daySummary, undoIngest, validateIngest } from "@/lib/ingest";
 
 /**
  * Chat logger endpoint. The claude.ai chat page cannot reach this site directly, so it calls it
@@ -50,7 +50,13 @@ async function handle(reply: Reply, op: string, params: { date?: string | null; 
     } catch (e) {
       return reply({ error: `invalid payload: ${(e as Error).message}` }, 400);
     }
-    const { db, result } = await mutate((db) => applyIngest(db, payload));
+    let db, result;
+    try {
+      ({ db, result } = await mutate((db) => applyIngest(db, payload)));
+    } catch (e) {
+      if (e instanceof IngestRejected) return reply({ error: e.message }, 422);
+      throw e;
+    }
     const dates = [...new Set([...payload.food, ...payload.workouts, ...payload.water].map((x) => x.date))];
     return reply({ ok: true, ...result, summaries: dates.map((d) => daySummary(db, d)) });
   }

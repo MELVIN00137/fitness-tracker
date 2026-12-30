@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import { ArrowRight, Droplet, Flame, Footprints, Moon, Beef, Scale, Trophy, Zap, Plus, Minus } from "lucide-react";
+import { ArrowRight, CalendarClock, Droplet, Flame, Footprints, Moon, Beef, Scale, Trophy, Zap, Plus, Minus } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useStore } from "./store";
 import { DateNav } from "./Header";
@@ -9,7 +9,7 @@ import { MealPlan, ProfileCard, MonthCalendar } from "./RightPanel";
 import type { View } from "./Shell";
 import { classify, currentWeight, dayTotals, daysSinceCheckin, isTrainingDay, prFor, streak, weeklySummary } from "@/lib/nutrition";
 import { exerciseInfo, isRest, splitByKey, splitForDate } from "@/lib/plan";
-import { fmt, lastNDays } from "@/lib/dates";
+import { daysBetween, fmt, lastNDays } from "@/lib/dates";
 
 function greeting() {
   const h = new Date().getHours();
@@ -17,7 +17,7 @@ function greeting() {
 }
 
 export default function HomeView({ go }: { go: (v: View) => void }) {
-  const { db, date, today, day, updateDay, targetsFor } = useStore();
+  const { db, date, today, start, day, updateDay, targetsFor } = useStore();
   const d = day(date);
   const t = targetsFor(date);
   const tot = dayTotals(d);
@@ -50,7 +50,17 @@ export default function HomeView({ go }: { go: (v: View) => void }) {
           </div>
         </div>
 
-        {(sinceCheckin === null || sinceCheckin >= 7) && date === today && (
+        {today < start && (
+          <div className="card card-pad flex items-center gap-3 bg-lime!">
+            <span className="grid size-10 place-items-center rounded-2xl bg-ink text-lime"><CalendarClock size={20} /></span>
+            <div>
+              <p className="font-bold">Tracking starts {fmt(start, { weekday: "long", day: "numeric", month: "short" })}: {daysBetween(today, start)} {daysBetween(today, start) === 1 ? "day" : "days"} to go</p>
+              <p className="text-sm text-ink/70">Day one is a {splitForDate(start).short.toLowerCase()} day. Log your weight that morning in Weekly check-in so your progress counts from there.</p>
+            </div>
+          </div>
+        )}
+
+        {today >= start && (sinceCheckin === null || sinceCheckin >= 7) && date === today && (
           <button onClick={() => go("checkin")} className="card card-pad flex items-center justify-between gap-3 text-left bg-lime! cursor-pointer">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-2xl bg-ink text-lime"><Scale size={20} /></span>
