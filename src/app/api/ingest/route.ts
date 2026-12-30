@@ -13,6 +13,7 @@ import { IngestRejected, applyIngest, daySummary, undoIngest, validateIngest } f
  *   GET ?t=TOKEN&op=summary&date=YYYY-MM-DD
  *   GET ?t=TOKEN&op=add&p=BASE64URL(JSON payload)
  *   GET ?t=TOKEN&op=undo&id=INGEST_ID
+ *   GET ?t=TOKEN&op=steps&date=YYYY-MM-DD&n=STEPS   (from an iPhone Shortcut reading Apple Health)
  */
 
 const HEADERS = {
@@ -37,7 +38,7 @@ function tokenOk(given: string | null): boolean {
   return timingSafeEqual(a, b);
 }
 
-async function handle(reply: Reply, op: string, params: { date?: string | null; payload?: unknown; id?: string | null }) {
+async function handle(reply: Reply, op: string, params: { date?: string | null; payload?: unknown; id?: string | null; n?: string | number | null }) {
   if (op === "summary") {
     const date = params.date ?? "";
     if (!DATE.test(date)) return reply({ error: "date must be YYYY-MM-DD" }, 400);
@@ -66,6 +67,22 @@ async function handle(reply: Reply, op: string, params: { date?: string | null; 
     const { result } = await mutate((db) => undoIngest(db, id));
     return result.ok ? reply({ ok: true, lines: result.lines }) : reply({ error: "nothing to undo" }, 404);
   }
+  if (op === "steps") {
+    // Sent by an iPhone Shortcut that reads today's step count from Apple Health. It replaces the
+    // day's count (the Shortcut always sends the running total), it does not add to it.
+    const date = params.date ?? "";
+    const n = Math.round(Number(params.n));
+    if (!DATE.test(date)) return reply({ error: "date must be YYYY-MM-DD" }, 400);
+    if (!Number.isFinite(n) || n < 0 || n > 200000) return reply({ error: "n must be a step count from 0 to 200000" }, 400);
+    const { result } = await mutate((db) => {
+      if (date < db.profile.startDate) return { ok: false as const, start: db.profile.startDate };
+      const day = (db.days[date] ??= { date, meals: {}, waterMl: 0 });
+      day.steps = n;
+      return { ok: true as const };
+    });
+    if (!result.ok) return reply({ error: `Tracking starts ${result.start}, so no steps are saved for ${date}.` }, 422);
+    return reply({ ok: true, date, steps: n });
+  }
   return reply({ error: "unknown op" }, 400);
 }
 
@@ -86,13 +103,13 @@ export async function GET(req: Request) {
       return reply({ error: "p is not base64url JSON" }, 400);
     }
   }
-  return handle(reply, q.get("op") ?? "", { date: q.get("date"), payload, id: q.get("id") });
+  return handle(reply, q.get("op") ?? "", { date: q.get("date"), payload, id: q.get("id"), n: q.get("n") });
 }
 
 export async function POST(req: Request) {
   const reply = replier(false);
   const auth = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   if (!tokenOk(auth)) return reply({ error: "unauthorized" }, 401);
-  const body = (await req.json().catch(() => ({}))) as { op?: string; date?: string; payload?: unknown; id?: string };
-  return handle(reply, body.op ?? "", { date: body.date, payload: body.payload, id: body.id });
+  const body = (await req.json().catch(() => ({}))) as { op?: string; date?: string; payload?: unknown; id?: string; n?: number };
+  return handle(reply, body.op ?? "", { date: body.date, payload: body.payload, id: body.id, n: body.n });
 }

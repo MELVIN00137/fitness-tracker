@@ -12,6 +12,7 @@ import { addDays, lastNDays } from "@/lib/dates";
  */
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const r1 = (n: number) => Math.round(n * 10) / 10;
+const STEP_GOAL = 10000;
 
 export async function GET(req: Request) {
   const headers = { "cache-control": "no-store", "access-control-allow-origin": "*" };
@@ -39,6 +40,7 @@ export async function GET(req: Request) {
       carbs: { eaten: r1(tot.carbs), target: t.carbs },
       fat: { eaten: r1(tot.fat), target: t.fat },
       water: { ml: d?.waterMl ?? 0, target: training ? t.waterTraining : t.waterRest },
+      steps: { count: d?.steps ?? 0, goal: STEP_GOAL },
       balance: !tot.kcal ? "No food logged" : d?.meals.dinner?.kcal ? classify(tot.kcal, t.tdee).label : "Day in progress",
       workout: { exercises, sets, volume: dayVolume(d) },
       week: lastNDays(date, 7).map((k) => {
